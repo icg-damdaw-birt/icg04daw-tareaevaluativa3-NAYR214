@@ -1,71 +1,89 @@
-﻿<script lang="ts">
-  import type { Movie } from '$lib/types';
-
-  // Props con Svelte 5: sistema de tipos explícito y callbacks en lugar de eventos
-  let { 
-    movie,
-    showActions = true,
-    ondelete,
-    onedit
-  }: {
-    movie: Movie;
-    showActions?: boolean;
-    ondelete?: (id: string) => void;
-    onedit?: (movie: Movie) => void;
-  } = $props();
-
-  // Handlers: ejecutan callbacks del padre directamente
-  function handleDelete() {
-    ondelete?.(movie.id);
-  }
-
-  function handleEdit() {
-    onedit?.(movie);
-  }
+﻿```svelte
+<script lang="ts">
+  export let movie: any;
+  export let onDelete: (id: string) => void;
+  export let onFavorite: (id: string) => void;
+  export let onRate: (id: string, rating: number) => void;
+  export let onEdit: (movie: any) => void;
 </script>
 
-<!-- Componente reutilizable: tarjeta para mostrar información de una película -->
-<article class="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-  {#if movie.posterUrl}
-    <div class="flex h-48 items-center justify-center bg-slate-100">
-      <img
-        alt={`Póster de ${movie.title}`}
-        class="max-h-full max-w-full object-contain"
-        src={movie.posterUrl}
-        loading="lazy"
-      />
-    </div>
-  {/if}
+<div class="movie-card">
+  <img
+    src={movie.posterUrl || 'https://via.placeholder.com/300x450'}
+    alt={movie.title}
+  />
 
-  <div class="flex flex-1 flex-col gap-3 p-4">
-    <header>
-      <h3 class="text-lg font-semibold text-slate-900">{movie.title}</h3>
-      <p class="text-sm text-slate-600">Dirigida por {movie.director}</p>
-    </header>
+  <h3>{movie.title}</h3>
+  <p>{movie.director} ({movie.year})</p>
 
-    <div class="mt-auto text-sm text-slate-500">
-      {#if movie.year}
-        <span>Año: {movie.year}</span>
-      {/if}
-    </div>
+  <!-- FAVORITO -->
+  <button class="fav" on:click={() => onFavorite(movie.id)}>
+    {movie.isFavorite ? '❤️' : '🤍'}
+  </button>
 
-    {#if showActions}
-      <div class="mt-3 flex flex-col gap-2 sm:flex-row">
-        <button
-          type="button"
-          class="w-full rounded border border-slate-300 px-3 py-2 text-slate-700 transition hover:bg-slate-50"
-          onclick={handleEdit}
-        >
-          Editar
-        </button>
-        <button
-          type="button"
-          class="w-full rounded border border-red-500 px-3 py-2 text-red-600 transition hover:bg-red-50"
-          onclick={handleDelete}
-        >
-          Eliminar
-        </button>
-      </div>
-    {/if}
+  <!-- RATING -->
+  <div class="stars">
+    {#each [1,2,3,4,5] as star}
+      <span
+        class="star"
+        on:click={() => onRate(movie.id, star * 2)}
+      >
+        {star <= Math.round((movie.rating || 0) / 2) ? '⭐' : '☆'}
+      </span>
+    {/each}
   </div>
-</article>
+
+  <!-- ACCIONES -->
+  <div class="actions">
+    <button on:click={() => onEdit(movie)}>✏️</button>
+    <button class="delete" on:click={() => onDelete(movie.id)}>🗑️</button>
+  </div>
+</div>
+
+<style>
+  .movie-card {
+    background: white;
+    padding: 10px;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+
+  img {
+    width: 100%;
+    height: 250px;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+
+  .fav {
+    background: none;
+    border: none;
+    font-size: 22px;
+    cursor: pointer;
+  }
+
+  .stars {
+    margin: 10px 0;
+  }
+
+  .star {
+    cursor: pointer;
+    font-size: 20px;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 10px;
+  }
+
+  .delete {
+    background: red;
+    color: white;
+    border: none;
+    padding: 6px;
+    border-radius: 6px;
+  }
+</style>
+```

@@ -1,4 +1,5 @@
-﻿// Tipos compartidos entre componentes Svelte y servicios API.
+﻿// Tipos compartidos
+
 export interface Credentials {
   email: string;
   password: string;
@@ -8,6 +9,7 @@ export interface RegisterPayload extends Credentials {
   confirmPassword?: string;
 }
 
+//  Modelo principal
 export interface Movie {
   id: string;
   title: string;
@@ -16,27 +18,20 @@ export interface Movie {
   year?: number | null;
   createdAt?: string | null;
   updatedAt?: string | null;
-  // TODO (UD4 - Video): añadir favorite?: boolean
-  // TODO (UD4 - Ejercicio): añadir rating?: number
+
+  isFavorite: boolean; //  obligatorio
+  rating?: number;     //  opcional
 }
 
+//  Payload
 export interface MoviePayload {
   title: string;
   director: string;
   posterUrl?: string;
-  year: number;
-}
-
-export interface MovieFormSubmit extends MoviePayload {
-  id?: string;
+  year?: number;
+  rating?: number;
 }
 
 export interface LoginResponse {
   token: string;
-}
-
-export interface ApiErrorPayload {
-  error?: string;
-  message?: string;
-  [key: string]: unknown;
 }
