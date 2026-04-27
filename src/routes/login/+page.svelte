@@ -1,104 +1,86 @@
 ﻿<script lang="ts">
-  import { browser } from '$app/environment';
+  import { authToken } from '$lib/auth.store';
+  import { api } from '$lib/api.service';
   import { goto } from '$app/navigation';
-  import { api, ApiError } from '$lib/api.service';
-  import { authToken } from '$lib/auth.store.svelte';
 
-  let email = $state('');
-  let password = $state('');
-  let isSubmitting = $state(false);
-  let errorMessage = $state<string | null>(null);
+  let email = '';
+  let password = '';
+  let error = '';
+  let loading = false;
 
-  // Evita mostrar la pantalla de login cuando ya existe token.
-  $effect(() => {
-    if (browser && authToken.value) {
-      goto('/');
-    }
-  });
+  async function handleLogin() {
+    console.log('CLICK LOGIN'); // 🔥 para debug
 
-  // Valida y envía las credenciales al backend mostrando feedback.
-  async function handleSubmit(event: SubmitEvent) {
-    event.preventDefault();
-    
-    if (!email.trim() || !password.trim()) {
-      errorMessage = 'Introduce un email y contraseña validos.';
+    error = '';
+
+    if (!email || !password) {
+      error = 'Completa todos los campos';
       return;
     }
 
-    isSubmitting = true;
-    errorMessage = null;
+    loading = true;
 
     try {
-      const result = await api.login({ email: email.trim(), password: password.trim() });
-      authToken.set(result.token);
+      const res = await api.login({ email, password });
+
+      console.log('RESPUESTA API:', res); // 🔥 ver qué devuelve
+
+      // 🔥 IMPORTANTE: el backend devuelve { token: "..." }
+      if (!res?.token) {
+        throw new Error('No se recibió token');
+      }
+
+      authToken.set(res.token);
+
       goto('/');
-    } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : 'No se pudo iniciar sesión. Inténtalo mas tarde.';
-      errorMessage = message;
-    } finally {
-      isSubmitting = false;
+    } catch (e: any) {
+      console.error('ERROR LOGIN:', e);
+      error = e?.message || 'Error al iniciar sesión';
     }
+
+    loading = false;
   }
 </script>
 
-<section class="flex items-center justify-center px-4 py-16">
-  <div class="w-full max-w-md rounded-lg border border-slate-200 bg-white p-8 shadow-lg">
-    <h1 class="mb-2 text-2xl font-bold text-slate-900">Bienvenido de nuevo</h1>
-    <p class="mb-6 text-sm text-slate-600">
-      Accede a tu videoteca con el mismo email y contraseña usados en la app.
-    </p>
+<h1>Iniciar sesión</h1>
 
-    {#if errorMessage}
-      <div class="mb-4 rounded border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
-        {errorMessage}
-      </div>
-    {/if}
+<form on:submit|preventDefault={handleLogin} class="form">
+  <input bind:value={email} placeholder="Email" />
+  <input bind:value={password} type="password" placeholder="Contraseña" />
 
-    <form class="space-y-4" onsubmit={handleSubmit}>
-      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-        Email
-        <input
-          bind:value={email}
-          autocomplete="email"
-          class="rounded border border-slate-300 px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-          inputmode="email"
-          placeholder="tu@email.com"
-          required
-          type="email"
-        />
-      </label>
+  <button type="submit" disabled={loading}>
+    {loading ? 'Cargando...' : 'Entrar'}
+  </button>
 
-      <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-        Contraseña
-        <input
-          bind:value={password}
-          autocomplete="current-password"
-          class="rounded border border-slate-300 px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-          placeholder="Tu contraseña"
-          required
-          type="password"
-        />
-      </label>
+  {#if error}
+    <p class="error">{error}</p>
+  {/if}
 
-      <button
-        class="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={isSubmitting}
-        type="submit"
-      >
-        {#if isSubmitting}
-          Iniciando...
-        {:else}
-          Iniciar sesión
-        {/if}
-      </button>
-    </form>
+  <a href="/register">Crear cuenta</a>
+</form>
 
-    <p class="mt-6 text-center text-sm text-slate-600">
-      No tienes cuenta?
-      <a class="font-medium text-blue-600 hover:text-blue-700" href="/register">Regístrate</a>
-    </p>
-  </div>
-</section>
+<style>
+  .form {
+    max-width: 300px;
+    margin: 40px auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  input {
+    margin-bottom: 10px;
+    padding: 8px;
+  }
+
+  button {
+    padding: 10px;
+    background: blue;
+    color: white;
+    border: none;
+  }
+
+  .error {
+    color: red;
+    margin-top: 10px;
+  }
+</style>

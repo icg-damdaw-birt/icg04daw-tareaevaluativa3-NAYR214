@@ -1,20 +1,65 @@
 ﻿<script lang="ts">
-  // CSS global: se aplica a toda la aplicación
-  import '../app.css';
-  import Header from '$lib/components/Header.svelte';
+  import { onMount } from 'svelte';
+  import { authToken } from '$lib/auth.store';
+  import { goto } from '$app/navigation';
 
-  const year = new Date().getFullYear();
+  let token: string | null = null;
+
+  onMount(() => {
+    authToken.refreshFromStorage();
+    token = authToken.value;
+  });
+
+  function logout() {
+    authToken.clear();
+    token = null;
+    goto('/login');
+  }
 </script>
 
-<!-- Layout wrapper: Header + contenido dinámico + Footer -->
-<!-- Este layout se aplica a todas las páginas de la aplicación -->
-<div class="flex min-h-screen flex-col bg-slate-100">
-  <Header />
-  <main class="flex-1">
-    <!-- <slot /> es donde se renderiza cada página específica -->
-    <slot />
-  </main>
-  <footer class="bg-slate-900 py-4 text-center text-sm text-slate-200">
-    MiVideoteca - {year}
-  </footer>
-</div>
+<header class="header">
+  <h2>🎬 MiVideoteca</h2>
+
+  <div class="nav">
+    {#if token}
+      <button class="logout" on:click={logout}>Cerrar sesión</button>
+    {:else}
+      <a href="/login">Iniciar sesión</a>
+      <a href="/register">Crear cuenta</a>
+    {/if}
+  </div>
+</header>
+
+<slot />
+
+<style>
+  :global(body) {
+    background: #eaf4ff; /* azul clarito */
+    margin: 0;
+    font-family: Arial, sans-serif;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    background: #dbeafe;
+    color: #111;
+  }
+
+  .nav a {
+    margin-left: 10px;
+    text-decoration: none;
+    color: #111;
+  }
+
+  .logout {
+    background: red;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+</style>

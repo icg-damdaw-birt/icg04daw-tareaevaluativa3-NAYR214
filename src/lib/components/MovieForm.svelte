@@ -1,7 +1,6 @@
 ﻿<script lang="ts">
   import type { Movie, MovieFormSubmit } from '$lib/types';
 
-  // Props con Svelte 5: callbacks en lugar de eventos y bindable para two-way binding
   let {
     isSubmitting = $bindable(false),
     initialMovie = $bindable<Movie | null>(null),
@@ -18,11 +17,12 @@
     oncancel?: () => void;
   } = $props();
 
-  // Estado interno del formulario con $state
+  // Estado
   let title = $state('');
   let director = $state('');
   let year = $state<string | number>('');
   let posterUrl = $state('');
+  let rating = $state<number>(1); // ⭐ NUEVO
   let error = $state<string | null>(null);
   let lastInitialId = $state<string | null>(null);
 
@@ -31,16 +31,18 @@
     director = '';
     year = '';
     posterUrl = '';
+    rating = 1; // ⭐ reset
     error = null;
   }
 
-  // Efecto reactivo: sincroniza el formulario cuando cambia initialMovie
+  // Sync con edición
   $effect(() => {
     if (initialMovie && initialMovie.id !== lastInitialId) {
       title = initialMovie.title ?? '';
       director = initialMovie.director ?? '';
       year = initialMovie.year != null ? String(initialMovie.year) : '';
       posterUrl = initialMovie.posterUrl ?? '';
+      rating = initialMovie.rating ?? 1; // ⭐ cargar rating
       error = null;
       lastInitialId = initialMovie.id;
     } else if (!initialMovie && lastInitialId !== null) {
@@ -68,6 +70,11 @@
       return false;
     }
 
+    if (rating < 1 || rating > 5) {
+      error = 'El rating debe estar entre 1 y 5';
+      return false;
+    }
+
     return true;
   }
 
@@ -76,22 +83,13 @@
     
     if (!validateForm()) return;
 
-    const trimmedTitle = title.trim();
-    const trimmedDirector = director.trim();
-    const trimmedPoster = posterUrl.trim();
-    const numericYear = Number(year);
-
-    if (!trimmedTitle || !trimmedDirector || Number.isNaN(numericYear) || numericYear < 1888) {
-      error = 'Completa el título, director y un año válido.';
-      return;
-    }
-
     const payload: MovieFormSubmit = {
       id: initialMovie?.id,
-      title: trimmedTitle,
-      director: trimmedDirector,
-      year: numericYear,
-      posterUrl: trimmedPoster || undefined,
+      title: title.trim(),
+      director: director.trim(),
+      year: Number(year),
+      posterUrl: posterUrl.trim() || undefined,
+      rating // ⭐ añadido
     };
 
     onsubmit?.(payload);
@@ -108,50 +106,59 @@
 
 <form class="space-y-4" onsubmit={handleSubmit}>
   <div class="grid gap-4 md:grid-cols-2">
+    
     <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
       Título
       <input
         bind:value={title}
-        class="rounded border border-slate-300 px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-        name="title"
-        placeholder="La Odisea Espacial"
+        class="rounded border border-slate-300 px-3 py-2"
         required
         type="text"
       />
     </label>
+
     <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
       Director
       <input
         bind:value={director}
-        class="rounded border border-slate-300 px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-        name="director"
-        placeholder="Stanley Kubrick"
+        class="rounded border border-slate-300 px-3 py-2"
         required
         type="text"
       />
     </label>
+
     <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
       Año
       <input
         bind:value={year}
-        class="rounded border border-slate-300 px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+        class="rounded border border-slate-300 px-3 py-2"
         min="1888"
-        name="year"
-        placeholder="1968"
         required
         type="number"
       />
     </label>
+
     <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
       Póster (URL)
       <input
         bind:value={posterUrl}
-        class="rounded border border-slate-300 px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-        name="posterUrl"
-        placeholder="https://..."
+        class="rounded border border-slate-300 px-3 py-2"
         type="url"
       />
     </label>
+
+    <!-- ⭐ RATING -->
+    <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
+      Rating (1–5)
+      <input
+        bind:value={rating}
+        type="number"
+        min="1"
+        max="5"
+        class="rounded border border-slate-300 px-3 py-2"
+      />
+    </label>
+
   </div>
 
   {#if error}
@@ -160,24 +167,13 @@
 
   <div class="flex flex-col gap-2 sm:flex-row">
     {#if showCancel}
-      <button
-        type="button"
-        class="w-full rounded border border-slate-300 px-4 py-2 text-slate-700 transition hover:bg-slate-50"
-        onclick={handleCancel}
-      >
+      <button type="button" onclick={handleCancel}>
         Cancelar
       </button>
     {/if}
-    <button
-      class="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-      disabled={isSubmitting}
-      type="submit"
-    >
-      {#if isSubmitting}
-        Guardando...
-      {:else}
-        {submitLabel}
-      {/if}
+
+    <button disabled={isSubmitting} type="submit">
+      {isSubmitting ? 'Guardando...' : submitLabel}
     </button>
   </div>
 </form>
